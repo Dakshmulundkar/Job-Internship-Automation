@@ -7,6 +7,7 @@ const { generateApplicationPacket } = require('./src/openai');
 const { sendApplicationEmail } = require('./src/mailer');
 const { discover, sendDigest } = require('./src/worker');
 const { attemptAutoFill } = require('./src/automation');
+const { isSheetsConfigured, syncToSheets, hydrateFromSheets } = require('./src/sheets-sync');
 
 const app = express();
 app.use(cors());
@@ -23,7 +24,7 @@ app.get('/api/health', (req, res) => res.json({ ok: true, service: 'jobpilot', u
 app.get('/api/summary', (req, res) => res.json(summary()));
 app.get('/api/profile', (req, res) => res.json(getProfile()));
 app.get('/api/settings/status', (req, res) => res.json({
-  openai: Boolean(process.env.OPENAI_API_KEY), firecrawl: Boolean(process.env.FIRECRAWL_API_KEY), email: Boolean(process.env.SMTP_USER && process.env.SMTP_PASS), telegram: Boolean(process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_CHAT_ID), worker: process.env.WORKER_ENABLED === 'true'
+  openai: Boolean(process.env.OPENAI_API_KEY), firecrawl: Boolean(process.env.FIRECRAWL_API_KEY), email: Boolean(process.env.SMTP_USER && process.env.SMTP_PASS), telegram: Boolean(process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_CHAT_ID), sheets: isSheetsConfigured(), driveResume: Boolean(process.env.GOOGLE_DRIVE_RESUME_FILE_ID), worker: process.env.WORKER_ENABLED === 'true'
 }));
 app.get('/api/jobs', (req, res) => res.json({ jobs: listJobs({ status: req.query.status, q: req.query.q, limit: Number(req.query.limit || 50), offset: Number(req.query.offset || 0) }) }));
 app.get('/api/jobs/:id', (req, res) => {
@@ -86,10 +87,15 @@ app.post('/api/responses', (req, res) => {
 app.get('*', (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
 
 const port = Number(process.env.PORT || 3000);
-const server = app.listen(port, '0.0.0.0', () => console.log(`JobPilot running on port ${port}`));
+let server;
 
 function shutdown(signal) {
   console.log(`${signal} received; shutting down JobPilot.`);
+  if (!server) {
+    db.close();
+    process.exit(0);
+    return;
+  }
   server.close(() => {
     db.close();
     process.exit(0);
@@ -98,8 +104,24 @@ function shutdown(signal) {
 process.once('SIGTERM', () => shutdown('SIGTERM'));
 process.once('SIGINT', () => shutdown('SIGINT'));
 
-if (process.env.WORKER_ENABLED === 'true') {
+async function start() {
+  if (process.env.GOOGLE_SHEETS_REQUIRED === 'true' && !isSheetsConfigured()) {
+    throw new Error('Google Sheets persistence is required but GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REFRESH_TOKEN, or GOOGLE_SHEET_ID is missing.');
+  }
+  if (isSheetsConfigured()) {
+    const hydration = await hydrateFromSheets();
+    if (hydration.empty) await syncToSheets();
+    console.log(hydration.hydrated ? `Restored JobPilot data from Google Sheets: ${JSON.stringify(hydration.counts)}` : 'Google Sheets is empty; seeded local data was written to Google Sheets.');
+  }
+  server = app.listen(port, '0.0.0.0', () => console.log(`JobPilot running on port ${port}`));
+
+  if (process.env.WORKER_ENABLED !== 'true') return;
   const interval = Math.max(1, Number(process.env.DISCOVERY_INTERVAL_HOURS || 12)) * 60 * 60 * 1000;
   setTimeout(async () => { try { const jobs = await discover(); await sendDigest(jobs); console.log(`Initial discovery complete: ${jobs.length} jobs`); } catch (error) { console.error('Initial discovery failed:', error.message); } }, 5000);
   setInterval(async () => { try { const jobs = await discover(); await sendDigest(jobs); console.log(`Scheduled discovery complete: ${jobs.length} jobs`); } catch (error) { console.error('Scheduled discovery failed:', error.message); } }, interval);
 }
+
+start().catch(error => {
+  console.error('JobPilot startup failed:', error.message);
+  process.exit(1);
+});

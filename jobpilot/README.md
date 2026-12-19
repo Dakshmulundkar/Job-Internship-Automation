@@ -12,7 +12,8 @@ Standalone internship discovery and application command center for Daksh Mulundk
 - Firecrawl discovery worker with Thane/nearby/remote/hybrid targeting.
 - OpenAI-backed application email generation with a fact-only fallback when no API key is configured.
 - Direct email send through SMTP with resume attachment.
-- SQLite persistence for the MVP; the free Render deployment keeps it in the container filesystem, while paid Render/Railway can use a persistent disk or volume.
+- Google Sheets is the durable source of truth for jobs, applications, responses, tasks, and settings. SQLite remains only as a local runtime cache.
+- Google Drive stores the resume used for application email attachments.
 - Optional Telegram and email discovery notifications.
 - Render, Railway, and Docker deployment files.
 
@@ -23,12 +24,12 @@ The repository root contains a Render Blueprint at `../render.yaml`. It deploys 
 1. Push `Job-Internship-Automation` to GitHub.
 2. In Render, choose **New → Blueprint**, select the repository, and deploy the root `render.yaml`.
 3. Enter `APP_ACCESS_TOKEN`, `OPENAI_API_KEY`, `FIRECRAWL_API_KEY`, and the SMTP values when Render asks for them.
-4. Add the resume under **Environment → Secret Files** with the exact filename `Daksh-Mulundkar-Resume.pdf`. Docker services read it at `/etc/secrets/Daksh-Mulundkar-Resume.pdf`.
+4. Add the Google OAuth values, `GOOGLE_SHEET_ID`, and `GOOGLE_DRIVE_RESUME_FILE_ID` in Render's environment settings.
 5. Create a free external HTTP monitor/cron that sends `GET` requests to `https://YOUR-APP.onrender.com/api/health` every 10 minutes.
 
 The health endpoint is intentionally public so the keep-alive monitor can call it. The dashboard and all other API routes remain protected by `APP_ACCESS_TOKEN`.
 
-This Free-plan deployment uses SQLite in the container's ephemeral filesystem. The external ping prevents normal idle sleep, but Render can still restart a Free service and reset SQLite data. For durable production history, move the database to PostgreSQL and keep the resume as a Render Secret File.
+Google Sheets is required by the Render Blueprint. At startup, JobPilot restores the local cache from the configured spreadsheet; mutations are written back to Sheets through a debounced sync. The resume is downloaded from Drive when an application email is sent.
 
 ## Run locally
 
@@ -49,8 +50,13 @@ The app seeds three clearly labelled demo jobs on an empty database so the dashb
 - `APP_ACCESS_TOKEN`: protects the dashboard/API when deployed publicly.
 - `FIRECRAWL_API_KEY`: enables live job search and fresh posting verification.
 - `SMTP_USER` and `SMTP_PASS`: enable direct application email sending.
-- `RESUME_PATH`: path to the resume file that will be attached to direct emails. On Render this is `/etc/secrets/Daksh-Mulundkar-Resume.pdf`.
-- `REQUIRE_RESUME_ATTACHMENT=true`: prevents sending an application email if the resume file is missing.
+- `RESUME_PATH`: optional local path to the resume. If unavailable, JobPilot uses `GOOGLE_DRIVE_RESUME_FILE_ID`.
+- `REQUIRE_RESUME_ATTACHMENT=true`: prevents sending an application email if neither the local file nor Drive resume is available.
+- `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN`: OAuth credentials with Sheets and Drive access.
+- The refresh token must be authorized for `https://www.googleapis.com/auth/spreadsheets` and `https://www.googleapis.com/auth/drive.readonly`.
+- `GOOGLE_SHEET_ID`: spreadsheet used for durable JobPilot data.
+- `GOOGLE_SHEETS_REQUIRED=true`: prevents startup if cloud persistence is not configured.
+- `GOOGLE_DRIVE_RESUME_FILE_ID`: Drive file ID for the resume PDF.
 - `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`: enable Telegram alerts.
 - `WORKER_ENABLED=true`: runs scheduled discovery inside the long-running service.
 
@@ -74,4 +80,4 @@ LinkedIn is intentionally represented as a draft/manual channel. The app does no
 - Provider adapters for supported ATS forms using Playwright with a persistent user-owned browser session.
 - Company/contact enrichment from permitted public sources.
 - n8n webhook bridge for users who want n8n to trigger discovery or notifications.
-- PostgreSQL adapter when moving beyond the single-user SQLite MVP.
+- PostgreSQL adapter only if the system later becomes multi-user or high-volume; Google Sheets is the current durable single-user store.

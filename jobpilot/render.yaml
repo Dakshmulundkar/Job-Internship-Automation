@@ -19,6 +19,20 @@ services:
         value: "12"
       - key: FIRECRAWL_API_KEY
         sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_REFRESH_TOKEN
+        sync: false
+      - key: GOOGLE_SHEET_ID
+        sync: false
+      - key: GOOGLE_SHEETS_REQUIRED
+        value: "true"
+      - key: GOOGLE_DRIVE_RESUME_FILE_ID
+        sync: false
+      - key: GOOGLE_DRIVE_RESUME_FILENAME
+        value: Daksh-Mulundkar-Resume.pdf
       - key: OPENAI_API_KEY
         sync: false
       - key: OPENAI_MODEL

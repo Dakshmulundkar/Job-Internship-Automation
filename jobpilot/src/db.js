@@ -7,6 +7,13 @@ fs.mkdirSync(dataDir, { recursive: true });
 const db = new Database(path.join(dataDir, 'jobpilot.sqlite'));
 db.pragma('journal_mode = WAL');
 db.pragma('foreign_keys = ON');
+let mutationListener = null;
+
+function setMutationListener(listener) { mutationListener = listener; }
+function markMutated() {
+  if (!mutationListener) return;
+  Promise.resolve(mutationListener()).catch(error => console.error('Cloud sync scheduling failed:', error.message));
+}
 
 db.exec(`
   CREATE TABLE IF NOT EXISTS jobs (
@@ -142,12 +149,14 @@ function upsertJob(job) {
   db.prepare(`INSERT INTO jobs (external_key,title,company,location,work_mode,stipend,salary,contact_email,url,source,description,status,score,matched_terms,gaps,company_summary,posted_at,checked_at,created_at,updated_at)
     VALUES (@externalKey,@title,@company,@location,@workMode,@stipend,@salary,@contactEmail,@url,@source,@description,@status,@score,@matchedTerms,@gaps,@companySummary,@postedAt,@checkedAt,@createdAt,@updatedAt)
     ON CONFLICT(external_key) DO UPDATE SET title=@title,company=@company,location=@location,work_mode=@workMode,stipend=@stipend,salary=@salary,contact_email=@contactEmail,url=@url,source=@source,description=@description,status=@status,score=@score,matched_terms=@matchedTerms,gaps=@gaps,company_summary=@companySummary,posted_at=@postedAt,checked_at=@checkedAt,updated_at=@updatedAt`).run(payload);
+  markMutated();
   return getJob(db.prepare('SELECT id FROM jobs WHERE external_key=?').get(payload.externalKey).id);
 }
 function createApplication({ jobId, channel, status = 'manual_required', automationStatus = 'not_started', failureReason = '', recipientEmail = '', subject = '', body = '', attachmentPath = '' }) {
   const timestamp = now();
   const result = db.prepare(`INSERT INTO applications (job_id,channel,status,automation_status,failure_reason,recipient_email,subject,body,attachment_path,created_at,updated_at)
     VALUES (?,?,?,?,?,?,?,?,?,?,?)`).run(jobId, channel, status, automationStatus, failureReason, recipientEmail, subject, body, attachmentPath, timestamp, timestamp);
+  markMutated();
   return getApplication(result.lastInsertRowid);
 }
 function getApplication(id) {
@@ -164,11 +173,13 @@ function updateApplication(id, patch) {
   const set = entries.map(([key]) => `${key}=@${key}`).join(', ');
   const params = Object.fromEntries(entries); params.id = id; params.updated_at = now();
   db.prepare(`UPDATE applications SET ${set}, updated_at=@updated_at WHERE id=@id`).run(params);
+  markMutated();
   return getApplication(id);
 }
 function addResponse({ applicationId, source, subject = '', body = '', receivedAt = now() }) {
   const result = db.prepare('INSERT INTO responses (application_id,source,subject,body,received_at,status) VALUES (?,?,?,?,?,?)').run(applicationId, source, subject, body, receivedAt, 'new');
   updateApplication(applicationId, { status: 'response', response_excerpt: body.slice(0, 500), response_at: receivedAt, next_action: 'Review response' });
+  markMutated();
   return db.prepare('SELECT * FROM responses WHERE id=?').get(result.lastInsertRowid);
 }
 function listResponses() {
@@ -176,6 +187,7 @@ function listResponses() {
 }
 function addTask({ jobId = null, applicationId = null, type, title, dueAt = null, metadata = {} }) {
   const result = db.prepare('INSERT INTO tasks (job_id,application_id,type,title,due_at,status,metadata,created_at) VALUES (?,?,?,?,?,?,?,?)').run(jobId, applicationId, type, title, dueAt, 'open', JSON.stringify(metadata), now());
+  markMutated();
   return db.prepare('SELECT * FROM tasks WHERE id=?').get(result.lastInsertRowid);
 }
 function listOpenTasks() { return db.prepare("SELECT * FROM tasks WHERE status='open' ORDER BY due_at IS NULL, due_at ASC, created_at DESC").all(); }
@@ -199,4 +211,4 @@ function getProfile() {
   }
   return { name: 'Daksh Mulundkar', contact: { email: 'bydaksh2806@gmail.com', github: 'https://github.com/Dakshmulundkar' } };
 }
-module.exports = { db, now, listJobs, getJob, upsertJob, createApplication, getApplication, listApplications, updateApplication, addResponse, listResponses, addTask, listOpenTasks, summary, getProfile };
+module.exports = { db, now, listJobs, getJob, upsertJob, createApplication, getApplication, listApplications, updateApplication, addResponse, listResponses, addTask, listOpenTasks, summary, getProfile, setMutationListener };
