@@ -19,6 +19,20 @@ app.use('/api', (req, res, next) => {
   if (token !== process.env.APP_ACCESS_TOKEN) return res.status(401).json({ error: 'JobPilot access token required' });
   next();
 });
+app.use('/api', (req, res, next) => {
+  if (req.method === 'GET' || !isSheetsConfigured()) return next();
+  const sendJson = res.json.bind(res);
+  res.json = async payload => {
+    try {
+      await syncToSheets();
+    } catch (error) {
+      console.error('Cloud persistence failed before API response:', error.message);
+      if (payload && typeof payload === 'object' && !Array.isArray(payload)) payload.cloudSyncWarning = 'The local request completed, but Google Sheets sync failed. Check the Render logs.';
+    }
+    return sendJson(payload);
+  };
+  next();
+});
 
 app.get('/api/health', (req, res) => res.json({ ok: true, service: 'jobpilot', uptime: Math.round(process.uptime()), time: new Date().toISOString() }));
 app.get('/api/summary', (req, res) => res.json(summary()));

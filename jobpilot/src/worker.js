@@ -1,5 +1,6 @@
 const { upsertJob, listJobs, getProfile, now } = require('./db');
 const { sendTextEmail } = require('./mailer');
+const { syncToSheets } = require('./sheets-sync');
 
 const queries = [
   'software engineer intern OR software developer intern Thane Mulund Bhandup Airoli Mumbai hybrid remote India -sales -marketing -telecaller',
@@ -63,6 +64,7 @@ async function discover() {
       found.push(job);
     }
   }
+  await syncToSheets();
   return found;
 }
 
