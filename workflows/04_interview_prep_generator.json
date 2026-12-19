@@ -1,0 +1,52 @@
+{
+  "name": "Daksh - Role-Specific Interview Pack",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "job-interview-prep",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "interview-prep-webhook",
+      "name": "Interview Pack Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [-520, 120],
+      "webhookId": "daksh-job-interview-prep"
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $json.body || $json;\nconst job = input.job || input;\nconst title = job.title || 'Technical Internship';\nconst company = job.company || 'the company';\nconst text = `${title} ${job.description || ''}`.toLowerCase();\nconst has = (term) => text.includes(term);\nconst projects = [\n  { name: 'PipelineXR', tags: ['devops', 'devsecops', 'ci/cd', 'security', 'observability', 'github', 'dora'], proof: 'GitHub pipeline observability, DORA metrics, vulnerability scanning, AI-assisted remediation, health reports.' },\n  { name: 'AI-Powered KYC Verification Platform', tags: ['ai', 'machine learning', 'computer vision', 'ocr', 'face', 'liveness', 'react native'], proof: 'Document capture, OCR, face matching, liveness detection, and voice-guided onboarding.' },\n  { name: 'Aether IDP', tags: ['platform', 'kubernetes', 'deployment', 'developer platform', 'rollback'], proof: 'Self-service delivery portal, health monitoring, incident creation, diagnosis, rollback, and integrations.' },\n  { name: 'STANS', tags: ['algorithm', 'routing', 'typescript', 'react', 'docker'], proof: 'Traffic-aware routing simulator with dynamic rerouting and algorithm playback.' },\n  { name: 'DakChat', tags: ['realtime', 'node', 'socket.io', 'mongodb'], proof: 'Real-time chat with user search and one-to-one messaging.' },\n  { name: 'ForgetMeNot', tags: ['machine learning', 'speaker diarization', 'python', 'audio'], proof: 'Speaker diarization learning project for live audio conversations.' }\n];\nconst selected = projects.map(project => ({ ...project, matchCount: project.tags.filter(has).length })).sort((a, b) => b.matchCount - a.matchCount).slice(0, 3);\nconst technical = [];\nif (has('python') || has('fastapi') || has('flask')) technical.push('Explain a Python API you built, including validation, errors, testing, and deployment.');\nif (has('node') || has('javascript') || has('typescript')) technical.push('Explain the architecture of a Node.js or TypeScript service you built.');\nif (has('react') || has('frontend')) technical.push('Explain state management, API integration, and performance decisions in a React application.');\nif (has('sql') || has('postgres') || has('database')) technical.push('Design the database schema and indexes for a booking or messaging workflow.');\nif (has('docker') || has('aws') || has('cloud') || has('devops')) technical.push('Explain how you containerized, deployed, monitored, and rolled back an application.');\nif (has('ai') || has('machine learning') || has('computer vision')) technical.push('Explain one AI/ML project, the data flow, evaluation approach, and limitations.');\ntechnical.push('Describe a production bug or design trade-off you handled and how you verified the fix.');\nconst projectQuestions = selected.map(project => `Walk through ${project.name}: architecture, your contribution, hardest problem, and what you would improve.`);\nreturn [{ json: {\n  generatedAt: new Date().toISOString(),\n  role: { title, company, url: job.url || 'unknown' },\n  positioning: `Computer Engineering undergraduate graduating in 2027 with freelance full-stack delivery and projects most relevant to ${selected.map(p => p.name).join(', ')}.`,\n  selectedProjects: selected.map(({ name, proof, matchCount }) => ({ name, proof, matchCount })),\n  technicalQuestions: [...new Set(technical)],\n  projectQuestions,\n  behavioralQuestions: ['Why this internship and why this company?', 'Describe a time you had to learn an unfamiliar technology quickly.', 'Describe a project where requirements changed while you were building it.', 'What would you improve in one of your existing projects if given another week?'],\n  companyQuestions: [`What engineering problem is this internship expected to help solve at ${company}?`, 'How is work reviewed and deployed?', 'What would a successful first month look like?'],\n  preparationSummary: { strongestProject: selected[0]?.name || 'PipelineXR', focusAreas: [...new Set(['project architecture', ...technical.map(q => q.split(' ')[1]).filter(Boolean)])].slice(0, 8) }\n} }];"
+      },
+      "id": "interview-prep-build",
+      "name": "Generate Interview Pack",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [-220, 120]
+    },
+    {
+      "parameters": {
+        "color": 4,
+        "width": 500,
+        "height": 300,
+        "content": "# POST a verified job\n\nUse the same job object passed to the application packet workflow. The output is role-specific and based on the description keywords plus Daksh's actual projects."
+      },
+      "id": "interview-prep-note",
+      "name": "Interview Pack Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-520, -220]
+    }
+  ],
+  "connections": {
+    "Interview Pack Webhook": {
+      "main": [[{ "node": "Generate Interview Pack", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1", "timezone": "Asia/Calcutta", "saveManualExecutions": true },
+  "versionId": "daksh-interview-prep-v1",
+  "meta": { "templateCredsSetupCompleted": false },
+  "tags": []
+}

@@ -1,0 +1,170 @@
+{
+  "name": "Daksh Mulundkar",
+  "contact": {
+    "email": "bydaksh2806@gmail.com",
+    "phone": "+91 7208677382",
+    "city": "Mumbai, India",
+    "linkedin": null,
+    "github": "https://github.com/Dakshmulundkar",
+    "portfolio": "https://d7765536.wixstudio.com/daksh"
+  },
+  "education": {
+    "degree": "Bachelor of Engineering in Computer Engineering",
+    "institution": "A. P. Shah Institute of Technology, University of Mumbai",
+    "graduationYear": 2027,
+    "studentStatus": "final-year undergraduate"
+  },
+  "target": {
+    "employmentType": ["internship", "apprenticeship", "student developer"],
+    "preferredLocations": ["Thane", "Mulund", "Bhandup", "Airoli", "Navi Mumbai", "Mumbai", "Remote India", "Hybrid India"],
+    "locationPriority": ["Thane", "Mulund", "Bhandup", "Airoli", "Navi Mumbai", "Mumbai", "Hybrid India", "Remote India"],
+    "relocationStatus": "prefer_thane_or_nearby; online_or_hybrid_acceptable",
+    "compensationPreference": "unknown_needs_confirmation",
+    "workAuthorization": "unknown_needs_confirmation"
+  },
+  "targetTitles": [
+    "software engineer intern",
+    "software developer intern",
+    "full stack developer intern",
+    "backend developer intern",
+    "frontend developer intern",
+    "react developer intern",
+    "node.js developer intern",
+    "python developer intern",
+    "api engineering intern",
+    "platform engineering intern",
+    "devops intern",
+    "cloud engineering intern",
+    "site reliability engineering intern",
+    "devsecops intern",
+    "ai engineering intern",
+    "machine learning engineering intern",
+    "computer vision intern",
+    "mobile developer intern",
+    "react native developer intern"
+  ],
+  "includeTerms": [
+    "software",
+    "developer",
+    "engineering",
+    "full stack",
+    "backend",
+    "frontend",
+    "react",
+    "node",
+    "python",
+    "fastapi",
+    "flask",
+    "api",
+    "devops",
+    "devsecops",
+    "cloud",
+    "aws",
+    "sre",
+    "platform",
+    "ai",
+    "machine learning",
+    "computer vision",
+    "react native",
+    "mobile"
+  ],
+  "hardExcludeTerms": [
+    "sales",
+    "business development",
+    "telecaller",
+    "tele-caller",
+    "cold calling",
+    "lead generation",
+    "marketing",
+    "social media",
+    "human resources",
+    "recruiter",
+    "recruitment",
+    "customer support",
+    "customer service",
+    "relationship manager",
+    "data entry",
+    "non technical",
+    "non-technical",
+    "operations executive"
+  ],
+  "skills": {
+    "languages": ["Python", "JavaScript", "TypeScript", "Java"],
+    "frameworks": ["React", "React Native", "Node.js", "Express.js", "Flask", "FastAPI"],
+    "databases": ["PostgreSQL", "MongoDB", "Firebase", "Supabase", "SQLite"],
+    "cloudDevOps": ["AWS", "Docker", "GitHub Actions", "Kubernetes", "Render", "Vercel", "Netlify", "Cloudflare Pages"],
+    "tools": ["Git", "GitHub", "Postman", "Nginx", "Socket.io"]
+  },
+  "experience": [
+    {
+      "title": "Freelance Full-Stack Developer",
+      "company": "Independent",
+      "period": "2025-2026",
+      "evidence": [
+        "Built an event-management website with booking, scheduling, and admin workflows using React, Node.js, and PostgreSQL.",
+        "Built a multi-service home-services application using React, Flask, MongoDB, Docker, Render, and Cloudflare Pages."
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "name": "PipelineXR",
+      "tags": ["devops", "devsecops", "observability", "github", "ci/cd", "security", "react", "express", "postgresql", "socket.io"],
+      "url": "https://github.com/Dakshmulundkar/PipelineXR",
+      "evidence": "DevSecOps observability platform with GitHub pipeline monitoring, DORA metrics, vulnerability scanning, AI-assisted remediation, uptime monitoring, and health reports."
+    },
+    {
+      "name": "AI-Powered KYC Verification Platform",
+      "tags": ["ai", "computer vision", "ocr", "face matching", "liveness", "react native", "node.js", "fastapi"],
+      "url": "https://github.com/Dakshmulundkar",
+      "evidence": "Full-stack identity onboarding system with document capture, OCR extraction, face matching, liveness detection, and multilingual voice-guided workflows."
+    },
+    {
+      "name": "Aether IDP",
+      "tags": ["platform engineering", "developer platform", "deployments", "kubernetes", "fastapi", "supabase"],
+      "url": "https://github.com/Dakshmulundkar",
+      "evidence": "Internal developer platform for self-service delivery, health monitoring, incident creation, AI diagnosis, rollback, and observability integrations."
+    },
+    {
+      "name": "STANS",
+      "tags": ["algorithms", "routing", "react", "typescript", "docker", "nginx"],
+      "url": "https://github.com/Dakshmulundkar",
+      "evidence": "Traffic-aware navigation simulator with dynamic rerouting, algorithm playback, and custom map building."
+    },
+    {
+      "name": "DakChat",
+      "tags": ["realtime", "node.js", "socket.io", "mongodb", "javascript"],
+      "url": "https://github.com/Dakshmulundkar/DakChat",
+      "evidence": "Real-time chat application with unique usernames, user search, and one-to-one messaging."
+    },
+    {
+      "name": "ForgetMeNot",
+      "tags": ["machine learning", "speaker diarization", "python", "audio"],
+      "url": "https://github.com/Dakshmulundkar/ForgetMeNot",
+      "evidence": "Learning project for speaker diarization in live audio conversations."
+    },
+    {
+      "name": "Hospital Management",
+      "tags": ["ai", "machine learning", "healthcare", "forecasting", "python"],
+      "url": "https://github.com/Dakshmulundkar/Hospital-management",
+      "evidence": "Healthcare analytics project for capacity monitoring, demand prediction, staff-risk assessment, alerts, and scenario planning."
+    }
+  ],
+  "resumePath": "D:\\Resume\\Daksh-Mulundkar-Resume.pdf",
+  "applicationPolicy": {
+    "autoSubmit": false,
+    "requirePerJobApproval": true,
+    "allowSensitiveQuestionGuessing": false,
+    "maxApplicationsPerDay": 8,
+    "mustVerifyOfficialPosting": true,
+    "notifications": {
+      "preferredChannels": ["email", "telegram"],
+      "email": "bydaksh2806@gmail.com",
+      "telegram": {
+        "enabled": false,
+        "botTokenEnv": "TELEGRAM_BOT_TOKEN",
+        "chatIdEnv": "TELEGRAM_CHAT_ID"
+      }
+    }
+  }
+}

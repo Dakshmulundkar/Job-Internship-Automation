@@ -1,0 +1,58 @@
+{
+  "name": "Daksh - Approved Internship Application Packet",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "job-application-packet",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "application-packet-webhook",
+      "name": "Approved Job Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [-680, 120],
+      "webhookId": "daksh-job-application-packet"
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $json.body || $json;\nconst job = input.job || input;\nif (input.approved !== true) throw new Error('Application packet blocked: set approved=true only after you personally approve this job.');\nconst raw = `${job.title || ''} ${job.company || ''} ${job.description || ''}`;\nconst lower = raw.toLowerCase();\nconst forbidden = ['sales', 'business development', 'telecaller', 'marketing', 'recruiter', 'customer support', 'data entry', 'relationship manager'];\nconst blocked = forbidden.filter(term => lower.includes(term));\nif (blocked.length) throw new Error(`Application packet blocked because the job contains excluded nontechnical terms: ${blocked.join(', ')}`);\nconst projects = [\n  { name: 'PipelineXR', tags: ['devops', 'devsecops', 'observability', 'ci/cd', 'security', 'react', 'express', 'postgres', 'github'], url: 'https://github.com/Dakshmulundkar/PipelineXR', evidence: 'DevSecOps observability platform with GitHub pipeline monitoring, DORA metrics, vulnerability scanning, AI-assisted remediation, and health reports.' },\n  { name: 'AI-Powered KYC Verification Platform', tags: ['ai', 'machine learning', 'computer vision', 'ocr', 'face', 'liveness', 'react native', 'node', 'fastapi'], url: 'https://github.com/Dakshmulundkar', evidence: 'Identity onboarding system with document capture, OCR extraction, face matching, liveness detection, and multilingual voice-guided workflows.' },\n  { name: 'Aether IDP', tags: ['platform', 'developer platform', 'kubernetes', 'deployment', 'fastapi', 'supabase'], url: 'https://github.com/Dakshmulundkar', evidence: 'Internal developer platform for self-service delivery, health monitoring, incident creation, AI diagnosis, rollback, and observability integrations.' },\n  { name: 'STANS', tags: ['algorithm', 'routing', 'react', 'typescript', 'docker', 'nginx'], url: 'https://github.com/Dakshmulundkar', evidence: 'Traffic-aware navigation simulator with dynamic rerouting, algorithm playback, and custom map building.' },\n  { name: 'DakChat', tags: ['realtime', 'node', 'socket.io', 'mongodb', 'javascript'], url: 'https://github.com/Dakshmulundkar/DakChat', evidence: 'Real-time chat application with user search and one-to-one messaging.' },\n  { name: 'ForgetMeNot', tags: ['machine learning', 'speaker diarization', 'python', 'audio'], url: 'https://github.com/Dakshmulundkar/ForgetMeNot', evidence: 'Learning project for speaker diarization in live audio conversations.' },\n  { name: 'Hospital Management', tags: ['ai', 'machine learning', 'healthcare', 'forecasting', 'python'], url: 'https://github.com/Dakshmulundkar/Hospital-management', evidence: 'Healthcare analytics project for capacity monitoring, demand prediction, risk assessment, alerts, and scenario planning.' }\n];\nconst rankedProjects = projects.map(project => ({ ...project, matchCount: project.tags.filter(tag => lower.includes(tag)).length })).sort((a, b) => b.matchCount - a.matchCount).slice(0, 3);\nconst focus = rankedProjects.map(p => p.name).join(', ');\nconst title = job.title || 'technical internship';\nconst company = job.company || 'your company';\nconst strongest = rankedProjects[0] || projects[0];\nconst summary = `Computer Engineering undergraduate graduating in 2027 with freelance experience delivering full-stack applications and hands-on projects across ${focus}. Strongest fit for ${title} through React, Node.js, Python, FastAPI, PostgreSQL, MongoDB, Docker, AWS, GitHub Actions, and practical software architecture.`;\nconst coverLetter = `Dear Hiring Team at ${company},\\n\\nI am a Computer Engineering undergraduate at A. P. Shah Institute of Technology, University of Mumbai, graduating in 2027, and I am interested in the ${title} opportunity. The role's focus on ${[...new Set((lower.match(/react|node(?:\\.js)?|python|fastapi|flask|docker|aws|kubernetes|api|devops|ai|machine learning|backend|frontend|full stack/g) || []))].slice(0, 5).join(', ') || 'building practical software'} aligns closely with the systems I have built through freelance work and independent projects.\\n\\nA project especially relevant to this role is ${strongest.name}: ${strongest.evidence} I have also delivered client-facing applications with React, Node.js, PostgreSQL, Flask, MongoDB, Docker, and cloud deployment. These projects have strengthened my ability to work across implementation, debugging, APIs, deployment, and product requirements.\\n\\nI would welcome the opportunity to contribute as an intern, learn from your engineering team, and take ownership of useful production work. Thank you for considering my application.\\n\\nSincerely,\\nDaksh Mulundkar`;\nreturn [{ json: {\n  status: 'ready_for_human_review',\n  approved: true,\n  generatedAt: new Date().toISOString(),\n  job: { title: job.title || 'unknown', company: job.company || 'unknown', location: job.location || 'unknown', url: job.url || 'unknown' },\n  contact: { name: 'Daksh Mulundkar', email: 'bydaksh2806@gmail.com', phone: '+91 7208677382', city: 'Mumbai, India', github: 'https://github.com/Dakshmulundkar', portfolio: 'https://d7765536.wixstudio.com/daksh' },\n  resumePath: 'D:\\\\Resume\\\\Daksh-Mulundkar-Resume.pdf',\n  tailoredSummary: summary,\n  selectedProjects: rankedProjects.map(({ name, url, evidence, matchCount }) => ({ name, url, evidence, matchCount })),\n  draftCoverLetter: coverLetter,\n  standardAnswers: { workAuthorization: 'MANUAL_REVIEW_REQUIRED', sponsorship: 'MANUAL_REVIEW_REQUIRED', salaryExpectation: 'MANUAL_REVIEW_REQUIRED', availability: 'Final-year Computer Engineering undergraduate; internship availability must be confirmed before submission.' },\n  manualReview: ['Confirm the job is still open on the official employer or ATS page.', 'Confirm location, schedule, stipend/salary, and start date.', 'Answer work authorization, sponsorship, demographic, legal, and background-check questions personally.', 'Review every generated sentence against the resume before submitting.', 'Submit manually after final review; no automated submission is enabled.']\n} }];"
+      },
+      "id": "application-packet-build",
+      "name": "Build Review-Ready Application Packet",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [-380, 120]
+    },
+    {
+      "parameters": {
+        "color": 4,
+        "width": 520,
+        "height": 340,
+        "content": "# Human approval gate\n\nPOST a verified job with `approved: true`.\n\nThis workflow prepares material only. It intentionally does not log in, bypass CAPTCHA/2FA, answer sensitive questions, or click Submit."
+      },
+      "id": "application-packet-note",
+      "name": "Approval and Safety Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-680, -260]
+    }
+  ],
+  "connections": {
+    "Approved Job Webhook": {
+      "main": [[{ "node": "Build Review-Ready Application Packet", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Calcutta",
+    "saveManualExecutions": true
+  },
+  "versionId": "daksh-application-packet-v1",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

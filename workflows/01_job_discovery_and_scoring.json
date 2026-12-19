@@ -1,0 +1,283 @@
+{
+  "name": "Daksh - Technical Internship Discovery",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "job-discovery-manual",
+      "name": "Manual Run",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [-1160, 80]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 12
+            }
+          ]
+        }
+      },
+      "id": "job-discovery-schedule",
+      "name": "Every 12 Hours",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [-1160, 260]
+    },
+    {
+      "parameters": {
+        "jsCode": "const queries = [\n  'software engineer intern OR software developer intern Thane Mulund Bhandup Airoli Mumbai hybrid remote -sales -marketing -telecaller',\n  'full stack developer intern OR backend developer intern OR frontend developer intern Thane Mumbai Navi Mumbai -sales -marketing',\n  'Python intern OR Node.js intern OR React developer intern India remote hybrid software engineering',\n  'DevOps intern OR cloud engineering intern OR platform engineering intern OR DevSecOps intern Thane Mumbai India',\n  'AI engineering intern OR machine learning engineering intern OR computer vision intern India remote hybrid',\n  'React Native intern OR mobile developer intern Thane Mumbai India software engineering'\n];\nreturn queries.map((query, index) => ({ json: { query, queryIndex: index + 1, requestedAt: new Date().toISOString() } }));"
+      },
+      "id": "job-discovery-build-queries",
+      "name": "Build Technical Search Queries",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [-880, 160]
+    },
+    {
+      "parameters": {
+        "url": "https://api.firecrawl.dev/v2/search",
+        "method": "POST",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.FIRECRAWL_API_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ query: $json.query, limit: 8, sources: [{ type: 'web' }], lane: 'instant', highlights: true }) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "job-discovery-firecrawl-search",
+      "name": "Firecrawl Search",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [-600, 160]
+    },
+    {
+      "parameters": {
+        "jsCode": "const output = [];\nfor (const item of $input.all()) {\n  const results = item.json?.data?.web || item.json?.web || [];\n  for (const result of results) {\n    if (!result?.url) continue;\n    output.push({ json: {\n      url: result.url,\n      searchTitle: result.title || '',\n      searchDescription: result.description || '',\n      searchMarkdown: result.markdown || '',\n      discoveredAt: new Date().toISOString()\n    } });\n  }\n}\nreturn output;"
+      },
+      "id": "job-discovery-flatten-results",
+      "name": "Flatten Search Results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [-320, 160]
+    },
+    {
+      "parameters": {
+        "url": "https://api.firecrawl.dev/v2/scrape",
+        "method": "POST",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.FIRECRAWL_API_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ url: $json.url, formats: ['markdown'], onlyMainContent: true, maxAge: 0, checkPromptInjection: true }) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "job-discovery-fresh-scrape",
+      "name": "Fresh Official-Page Check",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [-40, 160]
+    },
+    {
+      "parameters": {
+        "jsCode": "const include = ['software', 'developer', 'engineering', 'full stack', 'backend', 'frontend', 'react', 'node', 'python', 'fastapi', 'flask', 'api', 'devops', 'devsecops', 'cloud', 'aws', 'sre', 'platform', 'ai', 'machine learning', 'computer vision', 'react native', 'mobile'];\nconst exclude = ['sales', 'business development', 'telecaller', 'tele-caller', 'cold calling', 'lead generation', 'marketing', 'social media', 'human resources', 'recruiter', 'recruitment', 'customer support', 'customer service', 'relationship manager', 'data entry', 'non technical', 'non-technical', 'operations executive'];\nconst officialHints = ['greenhouse', 'lever', 'ashby', 'workday', 'workable', 'smartrecruiters', 'myworkdayjobs', '/careers', '/career', '/jobs', 'jobs.'];\nconst internshipPattern = /\\b(intern|internship|trainee|apprentice|student developer|graduate internship)\\b/i;\nconst hasTerm = (text, term) => term.includes(' ') ? text.includes(term) : new RegExp(`\\\\b${term.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&')}\\\\b`, 'i').test(text);\nconst items = [];\nfor (const item of $input.all()) {\n  const raw = item.json || {};\n  const data = raw.data || raw;\n  const metadata = data.metadata || {};\n  const markdown = String(data.markdown || raw.markdown || '');\n  const url = metadata.sourceURL || metadata.url || raw.url || '';\n  if (!url) continue;\n  const host = (() => { try { return new URL(url).hostname.toLowerCase(); } catch { return ''; } })();\n  const title = String(metadata.title || raw.searchTitle || markdown.match(/^#\\s+(.+)$/m)?.[1] || 'Technical internship opportunity').trim();\n  const description = String(raw.searchDescription || metadata.description || '').trim();\n  const text = `${title}\\n${description}\\n${markdown}`;\n  const lower = text.toLowerCase();\n  const excludeHits = exclude.filter(term => lower.includes(term));\n  const includeHits = include.filter(term => hasTerm(lower, term));\n  const internship = internshipPattern.test(text);\n  const locationHints = ['thane', 'mulund', 'bhandup', 'airoli', 'navi mumbai', 'mumbai', 'remote', 'hybrid', 'maharashtra', 'india'];\n  const locationHits = locationHints.filter(term => lower.includes(term));\n  const official = officialHints.some(term => host.includes(term) || url.toLowerCase().includes(term));\n  const closed = /position (is )?(closed|filled)|no longer accepting|job has expired|applications are closed|404 not found/i.test(text);\n  let score = 0;\n  score += Math.min(includeHits.length * 3, 36);\n  score += internship ? 24 : 0;\n  const localPriorityHits = ['thane', 'mulund', 'bhandup', 'airoli'].filter(term => lower.includes(term));\n  const locationScore = localPriorityHits.length ? 14 : locationHits.some(term => ['navi mumbai', 'mumbai', 'hybrid'].includes(term)) ? 9 : locationHits.includes('remote') ? 7 : locationHits.includes('india') ? 2 : 0;\n  score += locationScore;\n  score += official ? 12 : 0;\n  score += /react|node|python|fastapi|flask|docker|aws|kubernetes|postgres|mongodb|github actions|typescript/i.test(text) ? 8 : 0;\n  if (excludeHits.length) score -= 80;\n  if (closed) score -= 100;\n  const status = closed ? 'closed' : excludeHits.length ? 'rejected_nontechnical' : !internship ? 'review_non_internship' : includeHits.length < 2 ? 'rejected_low_technical_fit' : official ? 'verified_candidate' : 'unverified_source';\n  const canonicalUrl = url.split('#')[0].replace(/\\/$/, '');\n  items.push({ json: {\n    title, company: metadata.author || '', location: locationHits.join(', ') || 'unknown', url: canonicalUrl,\n    sourceHost: host, sourceVerified: official && !closed, checkedAt: new Date().toISOString(),\n    status, score: Math.max(0, Math.min(100, score)),\n    roleType: internship ? 'internship_or_trainee' : 'unknown',\n    matchedTerms: includeHits, locationSignals: locationHits, exclusionHits: excludeHits,\n    compensation: 'unknown', deadline: 'unknown', workAuthorization: 'unknown',\n    fitReasons: includeHits.slice(0, 8).map(term => `Matches ${term}`),\n    gaps: [!official ? 'Employer/ATS source not obvious; manually verify before applying.' : null, !locationHits.length ? 'Location not stated clearly.' : null, !/salary|stipend|compensation|pay/i.test(text) ? 'Compensation not stated.' : null].filter(Boolean),\n    evidence: (description || markdown.replace(/\\s+/g, ' ').trim()).slice(0, 1200)\n  } });\n}\nreturn items;"
+      },
+      "id": "job-discovery-score",
+      "name": "Filter and Score Technical Internships",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [240, 160]
+    },
+    {
+      "parameters": {
+        "jsCode": "const state = $getWorkflowStaticData('global');\nstate.seenUrls = state.seenUrls || {};\nconst now = new Date().toISOString();\nconst fresh = [];\nfor (const item of $input.all()) {\n  const job = item.json;\n  if (!job.url || job.status !== 'verified_candidate') continue;\n  const key = job.url.toLowerCase();\n  if (state.seenUrls[key]) continue;\n  state.seenUrls[key] = now;\n  fresh.push({ json: job });\n}\nconst keys = Object.keys(state.seenUrls);\nif (keys.length > 1000) {\n  for (const key of keys.slice(0, keys.length - 1000)) delete state.seenUrls[key];\n}\nreturn fresh;"
+      },
+      "id": "job-discovery-dedupe",
+      "name": "Keep New Verified Jobs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [520, 160]
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().sort((a, b) => (b.json.score || 0) - (a.json.score || 0)).map((item, index) => ({ json: { rank: index + 1, ...item.json } }));"
+      },
+      "id": "job-discovery-rank",
+      "name": "Rank Shortlist",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [800, 160]
+    },
+    {
+      "parameters": {
+        "jsCode": "const jobs = $input.all().map(item => item.json).sort((a, b) => (b.score || 0) - (a.score || 0));\nconst top = jobs.slice(0, 10);\nconst text = top.length ? ['Daksh internship shortlist', `${top.length} new verified technical opportunities`, '', ...top.map(job => `${job.rank}. ${job.title} | ${job.location} | score ${job.score}%\\n${job.fitReasons?.slice(0, 4).join(', ') || 'Technical fit detected'}\\n${job.url}`)].join('\\n\\n') : 'No new verified technical internships found in this run.';\nreturn [{ json: { count: top.length, jobs: top, text, generatedAt: new Date().toISOString() } }];"
+      },
+      "id": "job-discovery-digest",
+      "name": "Build Notification Digest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1080, 160]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict", "version": 2 },
+          "conditions": [
+            { "id": "telegram-token-present", "leftValue": "={{ $env.TELEGRAM_BOT_TOKEN || '' }}", "rightValue": "", "operator": { "type": "string", "operation": "notEmpty" } },
+            { "id": "telegram-chat-present", "leftValue": "={{ $env.TELEGRAM_CHAT_ID || '' }}", "rightValue": "", "operator": { "type": "string", "operation": "notEmpty" } }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "job-discovery-telegram-if",
+      "name": "Telegram Configured?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [1360, 40]
+    },
+    {
+      "parameters": {
+        "url": "={{ 'https://api.telegram.org/bot' + $env.TELEGRAM_BOT_TOKEN + '/sendMessage' }}",
+        "method": "POST",
+        "sendHeaders": true,
+        "headerParameters": { "parameters": [{ "name": "Content-Type", "value": "application/json" }] },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ chat_id: $env.TELEGRAM_CHAT_ID, text: $json.text, disable_web_page_preview: true }) }}",
+        "options": { "timeout": 30000 }
+      },
+      "id": "job-discovery-send-telegram",
+      "name": "Send Telegram Digest",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1640, 40]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict", "version": 2 },
+          "conditions": [
+            { "id": "email-enabled", "leftValue": "={{ $env.JOB_EMAIL_NOTIFICATIONS || '' }}", "rightValue": "true", "operator": { "type": "string", "operation": "equals" } }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "job-discovery-email-if",
+      "name": "Email Notifications Enabled?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [1360, 280]
+    },
+    {
+      "parameters": {
+        "sendTo": "bydaksh2806@gmail.com",
+        "subject": "={{ 'Internship shortlist - ' + $json.count + ' new verified matches' }}",
+        "emailType": "text",
+        "message": "={{ $json.text }}",
+        "options": {}
+      },
+      "id": "job-discovery-send-email",
+      "name": "Send Email Digest",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [1640, 280]
+    },
+    {
+      "parameters": {
+        "color": 5,
+        "width": 540,
+        "height": 450,
+        "content": "# Setup\n\nSet `FIRECRAWL_API_KEY` in the n8n runtime or replace the Authorization header with an n8n credential.\n\nOptional notifications:\n- Telegram: set `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`.\n- Email: set `JOB_EMAIL_NOTIFICATIONS=true` and select a Gmail credential on `Send Email Digest`.\n\nThis workflow only emits new, verified technical internships. It does not submit applications. The Firecrawl search and scrape endpoints are v2. Fresh verification uses `maxAge: 0`."
+      },
+      "id": "job-discovery-note",
+      "name": "Setup Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-1160, -420]
+    }
+  ],
+  "connections": {
+    "Manual Run": {
+      "main": [[{ "node": "Build Technical Search Queries", "type": "main", "index": 0 }]]
+    },
+    "Every 12 Hours": {
+      "main": [[{ "node": "Build Technical Search Queries", "type": "main", "index": 0 }]]
+    },
+    "Build Technical Search Queries": {
+      "main": [[{ "node": "Firecrawl Search", "type": "main", "index": 0 }]]
+    },
+    "Firecrawl Search": {
+      "main": [[{ "node": "Flatten Search Results", "type": "main", "index": 0 }]]
+    },
+    "Flatten Search Results": {
+      "main": [[{ "node": "Fresh Official-Page Check", "type": "main", "index": 0 }]]
+    },
+    "Fresh Official-Page Check": {
+      "main": [[{ "node": "Filter and Score Technical Internships", "type": "main", "index": 0 }]]
+    },
+    "Filter and Score Technical Internships": {
+      "main": [[{ "node": "Keep New Verified Jobs", "type": "main", "index": 0 }]]
+    },
+    "Keep New Verified Jobs": {
+      "main": [[{ "node": "Rank Shortlist", "type": "main", "index": 0 }]]
+    },
+    "Rank Shortlist": {
+      "main": [[{ "node": "Build Notification Digest", "type": "main", "index": 0 }]]
+    },
+    "Build Notification Digest": {
+      "main": [
+        [
+          { "node": "Telegram Configured?", "type": "main", "index": 0 },
+          { "node": "Email Notifications Enabled?", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "Telegram Configured?": {
+      "main": [[{ "node": "Send Telegram Digest", "type": "main", "index": 0 }], []]
+    },
+    "Email Notifications Enabled?": {
+      "main": [[{ "node": "Send Email Digest", "type": "main", "index": 0 }], []]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Calcutta",
+    "saveManualExecutions": true
+  },
+  "versionId": "daksh-internship-discovery-v1",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

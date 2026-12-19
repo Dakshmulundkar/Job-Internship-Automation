@@ -1,0 +1,52 @@
+{
+  "name": "Daksh - Internship Application Tracker",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "job-application-event",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "application-tracker-webhook",
+      "name": "Application Event Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [-520, 120],
+      "webhookId": "daksh-job-application-event"
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $json.body || $json;\nconst job = input.job || {};\nif (!job.url) throw new Error('job.url is required');\nconst allowed = ['discovered', 'shortlisted', 'approved', 'packet_ready', 'applied', 'assessment', 'interview', 'offer', 'rejected', 'withdrawn', 'follow_up'];\nconst status = input.status || 'discovered';\nif (!allowed.includes(status)) throw new Error(`Invalid status. Use one of: ${allowed.join(', ')}`);\nconst state = $getWorkflowStaticData('global');\nstate.applications = state.applications || {};\nconst key = String(job.url).split('#')[0].replace(/\\/$/, '').toLowerCase();\nconst previous = state.applications[key] || {};\nconst now = new Date().toISOString();\nconst record = {\n  id: previous.id || `app-${Date.now()}`,\n  job: { title: job.title || previous.job?.title || 'unknown', company: job.company || previous.job?.company || 'unknown', location: job.location || previous.job?.location || 'unknown', url: key },\n  status,\n  score: input.score ?? previous.score ?? null,\n  resumeVersion: input.resumeVersion || previous.resumeVersion || 'Daksh-Mulundkar-Resume.pdf',\n  appliedAt: status === 'applied' && !previous.appliedAt ? now : previous.appliedAt || null,\n  nextFollowUpAt: input.nextFollowUpAt || previous.nextFollowUpAt || null,\n  notes: input.notes || previous.notes || '',\n  history: [...(previous.history || []), { status, at: now, notes: input.notes || '' }],\n  updatedAt: now\n};\nstate.applications[key] = record;\nreturn [{ json: record }];"
+      },
+      "id": "application-tracker-upsert",
+      "name": "Upsert Application Record",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [-220, 120]
+    },
+    {
+      "parameters": {
+        "color": 6,
+        "width": 500,
+        "height": 300,
+        "content": "# POST example\n\n`{\"status\":\"applied\",\"job\":{\"title\":\"Backend Intern\",\"company\":\"Example\",\"url\":\"https://example.com/job\"},\"notes\":\"Submitted manually\"}`\n\nRecords are kept in workflow static data for the MVP. Move to Postgres or a data table when the workflow is used regularly."
+      },
+      "id": "application-tracker-note",
+      "name": "Tracker Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-520, -220]
+    }
+  ],
+  "connections": {
+    "Application Event Webhook": {
+      "main": [[{ "node": "Upsert Application Record", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1", "timezone": "Asia/Calcutta", "saveManualExecutions": true },
+  "versionId": "daksh-application-tracker-v1",
+  "meta": { "templateCredsSetupCompleted": false },
+  "tags": []
+}

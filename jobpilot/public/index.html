@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>JobPilot — Internship Command Center</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-mark">J</span><div><strong>JobPilot</strong><small>Internship command center</small></div></div>
+      <nav>
+        <button class="nav-item active" data-page="overview"><span>⌂</span>Overview</button>
+        <button class="nav-item" data-page="queue"><span>◈</span>Action queue</button>
+        <button class="nav-item" data-page="applications"><span>✓</span>Applications</button>
+        <button class="nav-item" data-page="responses"><span>↗</span>Responses</button>
+        <button class="nav-item" data-page="settings"><span>⚙</span>Settings</button>
+      </nav>
+      <div class="sidebar-foot"><div class="pulse"></div><span>Local workspace</span></div>
+    </aside>
+    <main class="main">
+      <header class="topbar"><div><p class="eyebrow">TECHNICAL INTERNSHIPS</p><h1 id="page-title">Overview</h1></div><div class="top-actions"><button class="ghost" id="refresh-btn">Refresh</button><button class="primary" id="run-discovery">Run discovery</button></div></header>
+      <div id="toast" class="toast"></div>
+      <section id="page-overview" class="page active"></section>
+      <section id="page-queue" class="page"></section>
+      <section id="page-applications" class="page"></section>
+      <section id="page-responses" class="page"></section>
+      <section id="page-settings" class="page"></section>
+    </main>
+  </div>
+  <div id="modal-root"></div>
+  <script src="/app.js"></script>
+</body>
+</html>

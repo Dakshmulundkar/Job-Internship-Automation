@@ -1,0 +1,22 @@
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+
+# Runtime data and dependencies
+node_modules/
+jobpilot/data/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+
+# Local resume and other private files
+*.pdf
+private/
+secrets/
+
+# Logs and OS/editor files
+*.log
+.DS_Store
+Thumbs.db
+.vscode/

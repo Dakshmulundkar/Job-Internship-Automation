@@ -1,0 +1,47 @@
+services:
+  - type: web
+    name: jobpilot
+    runtime: docker
+    plan: free
+    rootDir: jobpilot
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: APP_ACCESS_TOKEN
+        sync: false
+      - key: WORKER_ENABLED
+        value: "true"
+      - key: DATA_DIR
+        value: ./data
+      - key: DISCOVERY_INTERVAL_HOURS
+        value: "12"
+      - key: FIRECRAWL_API_KEY
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_MODEL
+        value: gpt-6.3-astra
+      - key: EMAIL_FROM
+        sync: false
+      - key: SMTP_HOST
+        value: smtp.gmail.com
+      - key: SMTP_PORT
+        value: "465"
+      - key: SMTP_SECURE
+        value: "true"
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: RESUME_PATH
+        value: /etc/secrets/Daksh-Mulundkar-Resume.pdf
+      - key: REQUIRE_RESUME_ATTACHMENT
+        value: "true"
+      - key: JOB_EMAIL_NOTIFICATIONS
+        value: "false"
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_CHAT_ID
+        sync: false
