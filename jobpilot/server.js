@@ -120,7 +120,7 @@ process.once('SIGINT', () => shutdown('SIGINT'));
 
 async function start() {
   if (process.env.GOOGLE_SHEETS_REQUIRED === 'true' && !isSheetsConfigured()) {
-    throw new Error('Google Sheets persistence is required but GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REFRESH_TOKEN, or GOOGLE_SHEET_ID is missing.');
+    throw new Error('Google Sheets persistence is required but GOOGLE_APPS_SCRIPT_URL or GOOGLE_APPS_SCRIPT_TOKEN is missing.');
   }
   if (isSheetsConfigured()) {
     const hydration = await hydrateFromSheets();

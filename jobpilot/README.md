@@ -19,17 +19,16 @@ Standalone internship discovery and application command center for Daksh Mulundk
 
 ## Deploy to Render (free + external keep-alive)
 
-The repository root contains a Render Blueprint at `../render.yaml`. It deploys `jobpilot/` as a Docker Web Service on the Free plan, with the worker enabled and `/api/health` exposed for an external HTTP cron.
+The repository root contains a Render Blueprint at `../render.yaml`. It deploys `jobpilot/` as a Docker Web Service on the Free plan, with the worker enabled and `/api/health` exposed for an external HTTP cron. Google persistence uses a Google Apps Script Web App, so this setup does not require a Google Cloud billing account.
 
 1. Push `Job-Internship-Automation` to GitHub.
 2. In Render, choose **New → Blueprint**, select the repository, and deploy the root `render.yaml`.
-3. Enter `APP_ACCESS_TOKEN`, `OPENAI_API_KEY`, `FIRECRAWL_API_KEY`, and the SMTP values when Render asks for them.
-4. Add the Google OAuth values, `GOOGLE_SHEET_ID`, and `GOOGLE_DRIVE_RESUME_FILE_ID` in Render's environment settings.
-5. Create a free external HTTP monitor/cron that sends `GET` requests to `https://YOUR-APP.onrender.com/api/health` every 10 minutes.
+3. Enter `APP_ACCESS_TOKEN`, `OPENAI_API_KEY`, `FIRECRAWL_API_KEY`, SMTP values, `GOOGLE_APPS_SCRIPT_URL`, `GOOGLE_APPS_SCRIPT_TOKEN`, and `GOOGLE_DRIVE_RESUME_FILE_ID` when Render asks for them.
+4. Create a free external HTTP monitor/cron that sends `GET` requests to `https://YOUR-APP.onrender.com/api/health` every 10 minutes.
 
 The health endpoint is intentionally public so the keep-alive monitor can call it. The dashboard and all other API routes remain protected by `APP_ACCESS_TOKEN`.
 
-Google Sheets is required by the Render Blueprint. At startup, JobPilot restores the local cache from the configured spreadsheet; mutations are written back to Sheets through a debounced sync. The resume is downloaded from Drive when an application email is sent.
+Google Sheets is required by the Render Blueprint. At startup, JobPilot restores the local cache from the configured spreadsheet through Apps Script; mutations are written back to Sheets, and the resume is downloaded from Drive through the same bridge when an application email is sent.
 
 ## Run locally
 
@@ -42,7 +41,7 @@ npm start
 
 Open `http://localhost:3000`.
 
-The app seeds three clearly labelled demo jobs on an empty database so the dashboard is usable before credentials are configured. Use **Run discovery** after adding `FIRECRAWL_API_KEY`.
+The dashboard starts empty. Use **Run discovery** after adding `FIRECRAWL_API_KEY`.
 
 ## Configuration
 
@@ -52,10 +51,9 @@ The app seeds three clearly labelled demo jobs on an empty database so the dashb
 - `SMTP_USER` and `SMTP_PASS`: enable direct application email sending.
 - `RESUME_PATH`: optional local path to the resume. If unavailable, JobPilot uses `GOOGLE_DRIVE_RESUME_FILE_ID`.
 - `REQUIRE_RESUME_ATTACHMENT=true`: prevents sending an application email if neither the local file nor Drive resume is available.
-- `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN`: OAuth credentials with Sheets and Drive access.
-- The refresh token must be authorized for `https://www.googleapis.com/auth/spreadsheets` and `https://www.googleapis.com/auth/drive.readonly`.
-- `GOOGLE_SHEET_ID`: spreadsheet used for durable JobPilot data.
-- `GOOGLE_SHEETS_REQUIRED=true`: prevents startup if cloud persistence is not configured.
+- `GOOGLE_APPS_SCRIPT_URL`: deployed Apps Script Web App URL bound to the JobPilot spreadsheet.
+- `GOOGLE_APPS_SCRIPT_TOKEN`: shared secret checked by the Apps Script Web App.
+- `GOOGLE_SHEETS_REQUIRED=true`: prevents startup if the Apps Script bridge is not configured.
 - `GOOGLE_DRIVE_RESUME_FILE_ID`: Drive file ID for the resume PDF.
 - `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`: enable Telegram alerts.
 - `WORKER_ENABLED=true`: runs scheduled discovery inside the long-running service.

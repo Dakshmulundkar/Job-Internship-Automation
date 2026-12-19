@@ -19,13 +19,9 @@ services:
         value: "12"
       - key: FIRECRAWL_API_KEY
         sync: false
-      - key: GOOGLE_CLIENT_ID
+      - key: GOOGLE_APPS_SCRIPT_URL
         sync: false
-      - key: GOOGLE_CLIENT_SECRET
-        sync: false
-      - key: GOOGLE_REFRESH_TOKEN
-        sync: false
-      - key: GOOGLE_SHEET_ID
+      - key: GOOGLE_APPS_SCRIPT_TOKEN
         sync: false
       - key: GOOGLE_SHEETS_REQUIRED
         value: "true"
