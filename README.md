@@ -76,7 +76,7 @@ It excludes sales, business development, telecalling, generic marketing, HR/recr
 - React, React Native, Node.js, Express, Python, Flask, FastAPI, PostgreSQL, MongoDB, Docker, AWS, GitHub Actions, and cloud deployment.
 - Projects covering KYC/identity verification, DevSecOps observability, traffic-aware routing, internal developer platforms, real-time chat, speaker diarization, and healthcare analytics.
 - Public GitHub portfolio: https://github.com/Dakshmulundkar
-- Portfolio: https://d7765536.wixstudio.com/daksh
+- Portfolio: https://dakshmulundkar.netlify.app/
 
 ## Setup
 
